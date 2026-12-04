@@ -137,7 +137,9 @@ impl Repository {
         let index_tree = self.private_index_text(&index, &["write-tree"])?;
         let index_commit =
             self.commit_stash_tree(&index_tree, &[head], "git-wirdo selected index")?;
-        self.private_index(&index, &["read-tree", head], None)?;
+        // Start from the selected index, not HEAD: filemode=false and emulated
+        // symlinks take their logical mode from the index during Git's add.
+        self.private_index(&index, &["read-tree", &index_tree], None)?;
         if !tracked.is_empty() {
             self.private_index_paths(&index, &["add", "--all", "--force"], &tracked)?;
         }

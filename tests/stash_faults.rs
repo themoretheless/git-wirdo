@@ -30,6 +30,7 @@ struct Fault {
 }
 impl Fault {
     fn trigger(&self) -> anyhow::Result<()> {
+        println!("FAULT_POINT_REACHED: {}", self.point);
         match self.kind.as_str() {
             "crash" => std::process::exit(86),
             "cancel" => {
@@ -203,6 +204,11 @@ fn verify(kind: &str, point: &str) {
         .unwrap();
     }
     let _ = std::fs::remove_file(repo.path.join(".git/index.lock"));
+    assert!(
+        String::from_utf8_lossy(&output.stdout).contains(&format!("FAULT_POINT_REACHED: {point}")),
+        "fault was not reached: {}",
+        String::from_utf8_lossy(&output.stdout)
+    );
     if kind == "crash" {
         assert_eq!(output.status.code(), Some(86));
     } else {
@@ -243,6 +249,10 @@ fn verify(kind: &str, point: &str) {
         );
         assert_eq!(repo.git(&["show", "stash@{0}:other"]), "base other\n");
         assert_eq!(repo.git(&["show", "stash@{0}^2:other"]), "base other\n");
+    }
+    if point == "after-first-delete" {
+        assert!(!repo.path.join("selected/u1").exists());
+        assert!(repo.path.join("selected/u2").exists());
     }
     if kind == "permission" {
         assert!(

@@ -415,3 +415,57 @@ fn visual_reword_drop_and_edit_show_a_pause_then_continue() {
     assert!(!app.message_is_error(), "{}", app.message());
     assert!(!app.state().merge_state.rebase_in_progress);
 }
+
+#[test]
+fn selected_stash_matches_native_git_for_staged_modes_and_emulated_symlinks() {
+    for symlink in [false, true] {
+        let repo = TestRepo::new();
+        repo.write("selected", "base\n");
+        repo.write("other", "base other\n");
+        repo.commit_all("base");
+        repo.git(&["config", "core.filemode", "false"]);
+        repo.git(&["config", "core.symlinks", "false"]);
+        if symlink {
+            repo.write("selected", "staged-target");
+            let oid = repo.git(&["hash-object", "-w", "--no-filters", "selected"]);
+            repo.git(&[
+                "update-index",
+                "--cacheinfo",
+                "120000",
+                oid.trim(),
+                "selected",
+            ]);
+        } else {
+            repo.git(&["update-index", "--chmod=+x", "selected"]);
+        }
+        repo.write("selected", "working version");
+        repo.write("other", "other staged\n");
+        repo.git(&["add", "other"]);
+        let native = repo.git(&["stash", "create"]);
+        let git = repo.open();
+        let selected = git
+            .load_state()
+            .unwrap()
+            .files
+            .into_iter()
+            .filter(|f| f.path == std::path::Path::new("selected"))
+            .collect::<Vec<_>>();
+        let request = git.prepare_stash_files(&selected).unwrap();
+        git.save_stash_files(&request, "mode preservation").unwrap();
+        for suffix in ["", "^2"] {
+            let native_tree = repo.git(&[
+                "ls-tree",
+                &format!("{}{suffix}", native.trim()),
+                "--",
+                "selected",
+            ]);
+            let saved_tree =
+                repo.git(&["ls-tree", &format!("stash@{{0}}{suffix}"), "--", "selected"]);
+            assert_eq!(
+                saved_tree, native_tree,
+                "symlink={symlink}, parent={suffix}"
+            );
+        }
+        assert_eq!(repo.git(&["show", ":other"]), "other staged\n");
+    }
+}

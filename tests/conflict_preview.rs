@@ -112,6 +112,24 @@ fn absent_binary_symlink_and_large_stages_have_safe_previews_with_literal_paths(
     );
     let preview = git.conflict_preview(path, ConflictPreview::Base).unwrap();
     assert!(preview.contains("preview limit") && preview.len() < 512);
+    set_stages(
+        &repo,
+        name,
+        &[
+            (2, "100644", b"invalid \xff"),
+            (3, "160000", b"submodule pointer"),
+        ],
+    );
+    assert!(
+        git.conflict_preview(path, ConflictPreview::Ours)
+            .unwrap()
+            .contains("Non-UTF8")
+    );
+    assert!(
+        git.conflict_preview(path, ConflictPreview::Theirs)
+            .unwrap()
+            .contains("Submodule commit")
+    );
     assert!(
         git.conflict_preview(Path::new("../outside"), ConflictPreview::Base)
             .is_err()
