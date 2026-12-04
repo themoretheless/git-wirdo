@@ -153,6 +153,9 @@ impl TerminalFixture {
             }
         }
     }
+    pub fn child_pid(&self) -> u32 {
+        self.child.id()
+    }
     pub fn screen(&self) -> String {
         self.parser.screen().contents()
     }
