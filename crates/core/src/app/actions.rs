@@ -885,6 +885,16 @@ impl App {
                 self.search.clear();
             }
             Action::NextMatch => self.find_match(true),
+            Action::ToggleComparison if self.view == ViewMode::Conflicts => {
+                self.conflict_preview = self.conflict_preview.next();
+                self.detail_scroll = 0;
+                self.detail_column = 0;
+                self.refresh_detail();
+                self.notify(format!(
+                    "Conflict preview: {} (read only)",
+                    self.conflict_preview.label()
+                ));
+            }
             Action::ToggleComparison if self.view == ViewMode::Files => {
                 if !self.upstream_comparison {
                     self.review_files = self.repository.upstream_files()?;

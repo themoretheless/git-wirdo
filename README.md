@@ -668,3 +668,16 @@ before retrying. Private index files are cleaned after the operation. Intent-to-
 files, submodule directories and unfinished Git operations are refused; stage/reset
 intent-to-add files first. Ignored files are included only when already tracked
 and explicitly selected. CLI flags and persisted settings remain compatible.
+
+### Read-only conflict sides
+
+In Conflicts, `d` cycles Combined diff → Base → Ours → Theirs. The command palette
+also offers **Cycle conflict preview**. This only reads immutable index-stage
+objects; `o`/`t` still resolve the entire selected file. Missing stages, binary
+blobs, symlink targets (without following them) and submodule pointers are shown
+explicitly. Stage content over 256 KiB is described rather than loaded. Non-UTF8
+text is labeled as a lossy preview. During rebase, Ours is the rebased HEAD and
+Theirs is the replayed commit. The active operation and side labels remain visible
+in narrow terminals. Side selection is transient and keeps CLI/settings compatible.
+
+The active agreed backlog and acceptance criteria are in [docs/GAPS.md](docs/GAPS.md).

@@ -82,7 +82,7 @@ impl App {
             ViewMode::Conflicts => {
                 let header = self.state.merge_state.summary();
                 let help =
-                    "Keys: o ours | t theirs | a mark resolved | e continue | K skip | x abort";
+                    "Keys: d cycle preview | o resolve ours | t resolve theirs | a mark resolved | e continue | K skip | x abort\nDuring rebase: Ours is the rebased HEAD; Theirs is the replayed commit.";
                 match self
                     .state
                     .merge_state
@@ -92,7 +92,7 @@ impl App {
                     Some(path) => Ok(format!(
                         "{header}\n\nConflict: {}\n\n{}\n\n{help}",
                         display_path(path),
-                        self.repository.conflict_detail(path)?
+                        self.repository.conflict_preview(path, self.conflict_preview)?
                     )),
                     None => Ok(format!(
                         "{header}\n\nNo conflicted file selected.\n\n{help}\n\n{}",

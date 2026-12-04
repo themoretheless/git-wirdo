@@ -69,6 +69,10 @@ pub fn filtered(view: ViewMode, query: &str) -> Vec<Entry> {
             ("Rebase onto selected branch", RebaseBranch),
         ],
         ViewMode::Conflicts => &[
+            (
+                "Cycle conflict preview: combined, base, ours, theirs",
+                ToggleComparison,
+            ),
             ("Resolve selected conflict with ours", TakeOurs),
             ("Resolve selected conflict with theirs", TakeTheirs),
             ("Stage manually resolved conflict", MarkResolved),
