@@ -1030,3 +1030,27 @@ fn detached_worktree_removal_has_visible_recovery_through_terminal() {
     terminal.expect("detached unique");
     terminal.quit();
 }
+
+#[test]
+fn conflict_side_previews_are_read_only_through_terminal() {
+    let repo = support::merge_conflict();
+    let index = repo.git(&["ls-files", "--stage"]);
+    let refs = repo.git(&["show-ref"]);
+    let bytes = std::fs::read(repo.path.join("conflict.txt")).unwrap();
+    let mut terminal = tui(&repo);
+    terminal.view("Conflicts");
+    terminal.key(b"d", "Base (stage 1)");
+    terminal.expect("base");
+    terminal.key(b"d", "Ours (stage 2)");
+    terminal.expect("ours");
+    terminal.key(b"d", "Theirs (stage 3)");
+    terminal.expect("theirs");
+    assert_eq!(repo.git(&["ls-files", "--stage"]), index);
+    assert_eq!(repo.git(&["show-ref"]), refs);
+    assert_eq!(
+        std::fs::read(repo.path.join("conflict.txt")).unwrap(),
+        bytes
+    );
+    terminal.key(b"x", "Aborted Git operation");
+    terminal.quit();
+}

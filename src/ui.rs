@@ -329,7 +329,9 @@ fn shortcuts(view: ViewMode) -> &'static str {
         ViewMode::PullRequests => {
             "i files | U filter | + more | L edit | T draft/ready | M merge | A/R review | C comment | V diff"
         }
-        ViewMode::Conflicts => "o ours | t theirs | a resolved | e continue | K skip | x abort",
+        ViewMode::Conflicts => {
+            "d preview | o ours | t theirs | a resolved | e continue | K skip | x abort"
+        }
     }
 }
 

@@ -116,6 +116,42 @@ pub struct ResetRequest {
     snapshot: ResetSnapshot,
 }
 
+/// Read-only index-stage inspection; selecting a preview never resolves a conflict.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum ConflictPreview {
+    #[default]
+    Combined,
+    Base,
+    Ours,
+    Theirs,
+}
+impl ConflictPreview {
+    pub fn next(self) -> Self {
+        match self {
+            Self::Combined => Self::Base,
+            Self::Base => Self::Ours,
+            Self::Ours => Self::Theirs,
+            Self::Theirs => Self::Combined,
+        }
+    }
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Combined => "Combined diff",
+            Self::Base => "Base (stage 1)",
+            Self::Ours => "Ours (stage 2)",
+            Self::Theirs => "Theirs (stage 3)",
+        }
+    }
+    fn stage(self) -> Option<&'static str> {
+        match self {
+            Self::Combined => None,
+            Self::Base => Some("1"),
+            Self::Ours => Some("2"),
+            Self::Theirs => Some("3"),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy)]
 pub enum ConflictSide {
     Ours,

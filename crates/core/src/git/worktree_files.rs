@@ -313,6 +313,70 @@ impl Repository {
         self.path_text(&args(&[&["diff"], PLAIN]), &[path])
     }
 
+    /// Inspect immutable blobs by index object ID, never through working-tree filters.
+    pub fn conflict_preview(&self, path: &Path, preview: ConflictPreview) -> Result<String> {
+        validate_inspection_path(path)?;
+        let Some(stage) = preview.stage() else {
+            return self.conflict_detail(path);
+        };
+        let entries = self.run_paths(&["ls-files", "--unmerged", "-z"], &[path])?;
+        ensure!(
+            !entries.is_empty(),
+            "File is no longer conflicted; refresh first"
+        );
+        for record in entries.split(|byte| *byte == 0).filter(|r| !r.is_empty()) {
+            let tab = record
+                .iter()
+                .position(|byte| *byte == b'\t')
+                .context("Malformed unmerged entry")?;
+            if path_from_bytes(&record[tab + 1..])? != path {
+                continue;
+            }
+            let fields: Vec<_> = std::str::from_utf8(&record[..tab])?
+                .split_whitespace()
+                .collect();
+            ensure!(fields.len() == 3, "Malformed unmerged metadata");
+            if fields[2] != stage {
+                continue;
+            }
+            let (mode, oid) = (fields[0], fields[1]);
+            ensure!(
+                matches!(oid.len(), 40 | 64) && oid.bytes().all(|b| b.is_ascii_hexdigit()),
+                "Malformed conflict object ID"
+            );
+            let header = format!("{}\nMode: {mode} | Object: {oid}", preview.label());
+            if mode == "160000" {
+                return Ok(format!("{header}\n[Submodule commit; no file content]"));
+            }
+            let size: usize = self.text(&["cat-file", "-s", oid])?.trim().parse()?;
+            if size > PREVIEW_LIMIT {
+                return Ok(format!(
+                    "{header}\n[{size} bytes; preview limit {PREVIEW_LIMIT} bytes]"
+                ));
+            }
+            let bytes = self.git(["cat-file", "blob", oid])?;
+            if bytes.contains(&0) {
+                return Ok(format!("{header}\n[Binary content: {} bytes]", bytes.len()));
+            }
+            let text = String::from_utf8_lossy(&bytes);
+            let encoding = if std::str::from_utf8(&bytes).is_err() {
+                "[Non-UTF8: replacement characters shown]\n"
+            } else {
+                ""
+            };
+            let kind = if mode == "120000" {
+                "Symlink target (not followed)"
+            } else {
+                "Content"
+            };
+            return Ok(format!("{header}\n{encoding}{kind}:\n{text}"));
+        }
+        Ok(format!(
+            "{}\n[Absent on this side; deletion or no common base]",
+            preview.label()
+        ))
+    }
+
     pub fn stage(&self, file: &FileEntry) -> Result<()> {
         if !file.unstaged && !file.conflicted {
             return Ok(());

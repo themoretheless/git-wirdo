@@ -253,9 +253,12 @@ HEAD/branch checks and persistent recovery refs remain in place. No support for
 arbitrary exec, merge-preserving rebase, root rewriting or dropping every commit
 is claimed. Conflict prediction remains outside the preview.
 
-## Next conflict-view design (specification, not implemented)
+## Conflict-view design (2026-10-21 specification; implemented 2026-12-05)
 
-The current conflict detail is a combined Git diff. The next read-only preview
+The following records the original design. The 2026-12-05 follow-up implements
+switchable read-only stages; block resolution remains deferred.
+
+The original conflict detail was a combined Git diff. The planned read-only preview
 should load exact stage 1/2/3 entries with literal NUL-delimited paths, then read
 blobs by their object IDs. Label them Base, Ours and Theirs, including the active
 Git operation so rebase's side meanings are clear. Missing stages mean deletion;
@@ -306,3 +309,52 @@ ref names and full SHA values consumed the list pane, hiding commit subjects.
 Rows now use a compact recovery label and 12-character ID, preserving the full
 selector and SHA in the model. The same terminal scenario requires the unique
 commit subject to be visible in Reflog; it failed before this UI adjustment.
+
+
+## Gap closure — 2026-12-05
+
+Baseline upstream `2e513cf` includes the UI-independent core extraction. The clean
+checkout was fast-forwarded without deleting other branches, worktrees or stashes.
+`GAPS.md` records current agreed work separately from research candidates.
+
+- G-06: `d` in Conflicts cycles combined/base/ours/theirs. Reads literal unmerged
+  index paths and immutable object IDs with bounded blob sizes. Missing sides,
+  binary blobs, symlink targets and submodule pointers have explicit descriptions.
+  Rebase side meanings are explained. No resolution or index/files/refs mutation
+  is performed by preview. Real Git, Unicode/literal-path/binary/symlink/large-file
+  tests and PTY/ConPTY workflows independently verify this.
+- G-05: native ConPTY now drives creation for an existing branch and explicit base,
+  lock/unlock and moving a dirty checkout; independent Git/index/file oracles match
+  the existing Unix workflow.
+- G-02: subprocess fixtures inject error, cancellation or abrupt exit before/after
+  store, before/after tracked restore, and before each of two untracked deletions.
+  All 18 combinations verify HEAD, unselected index/working content and complete
+  selected backups when stored. Real Git index-lock and Unix unlink-permission
+  failures are checked separately. Abrupt process death may leave an owner-only
+  private index directory (Unix mode 0700; platform ACLs otherwise); it is not automatically deleted because another client
+  may still use a private index. No global atomicity against external writers is
+  claimed.
+- G-07: GitHub still reports the test repository empty (409 commits, zero branches
+  and issues). DELETE was refused with HTTP 403 despite read metadata reporting
+  admin access. No token or keychain extraction is attempted; this item remains
+  blocked on suitable GitHub authorization.
+
+Physical capacity failure was also verified on a disposable macOS ExFAT 64M
+image. The helper refuses the host filesystem and caps its write size. It fills
+only that volume until real ENOSPC immediately before tracked cleanup, then
+independently verifies unchanged HEAD/unselected data and all selected versions
+in the stored stash. The image is ejected and removed afterwards. Reproduction:
+`scripts/check_disk_full.py TEST_BINARY OUTPUT_JSON`; see
+[disk-full-2026-12-05.json](disk-full-2026-12-05.json). Physical-full-disk evidence
+is specific to macOS/ExFAT; the portable fault matrix is separate. No APFS/NTFS
+or power-loss atomicity claim is made.
+
+R15: a new native-Git oracle found selected stash's working tree differed from
+`git stash create` when `core.filemode=false` or `core.symlinks=false`. Rebuilding
+from HEAD discarded staged executable bits/emulated symlink modes from the WIP
+tree. Rebuilding from the selected index tree before adding working versions
+preserves Git's logical modes while excluding unrelated staged changes. The
+regression first failed (100644 vs native 100755), then passed both executable
+and emulated-symlink cases comparing complete `ls-tree` entries for WIP and index
+parents. The physical ENOSPC probe was repeated after the fix; hashes in its
+report identify the tested implementation and fault fixture.
