@@ -358,3 +358,44 @@ regression first failed (100644 vs native 100755), then passed both executable
 and emulated-symlink cases comparing complete `ls-tree` entries for WIP and index
 parents. The physical ENOSPC probe was repeated after the fix; hashes in its
 report identify the tested implementation and fault fixture.
+
+
+### Paired release probes
+
+[Raw samples and environment](performance-2026-12-05.json) compare baseline
+`2e513cf` with candidate `829bc7f` using identical probe code and Rust 1.98.1.
+Each fixture ran AB then BA, with one warmup and five recorded samples per run.
+The fixtures contain 20 commits and 10 changed files, 3,000 commits and 10
+changed files, or 20 commits and 3,000 changed files. The fixed diff has 30,000
+changed lines. Each TUI startup uses a new process and waits for its ready frame.
+The first-frame probe includes PTY setup. The PTY reader polls every 10 ms.
+Filesystem caches are uncontrolled. The host was heavily loaded. Treat the
+comparison as a measurement record. The sample count and load do not establish a
+speedup or justify accepting a performance optimization.
+
+| Fixture | Probe | Baseline median, ms | Candidate median, ms |
+| --- | --- | ---: | ---: |
+| small | `fresh_process_ready_frame` | 730.14 | 668.08 |
+| small | `refresh` | 393.38 | 415.67 |
+| small | `fixed_large_diff_open_key_to_frame` | 242.64 | 334.66 |
+| small | `filter_key_to_frame` | 12.22 | 12.56 |
+| small | `narrow_large_diff_scroll_key_to_frame` | 66.53 | 41.11 |
+| small | `cancel_to_exit` | 27.71 | 27.33 |
+| history | `fresh_process_ready_frame` | 558.82 | 548.19 |
+| history | `refresh` | 434.70 | 419.79 |
+| history | `fixed_large_diff_open_key_to_frame` | 233.47 | 183.56 |
+| history | `filter_key_to_frame` | 12.41 | 12.99 |
+| history | `narrow_large_diff_scroll_key_to_frame` | 42.46 | 18.63 |
+| history | `cancel_to_exit` | 29.67 | 28.15 |
+| files | `fresh_process_ready_frame` | 1381.10 | 1574.35 |
+| files | `refresh` | 899.80 | 1041.18 |
+| files | `fixed_large_diff_open_key_to_frame` | 306.33 | 339.64 |
+| files | `filter_key_to_frame` | 12.36 | 14.24 |
+| files | `narrow_large_diff_scroll_key_to_frame` | 71.80 | 91.37 |
+| files | `cancel_to_exit` | 30.37 | 28.38 |
+
+The report includes first and warm large-diff drawing, key-to-frame scrolling,
+search, resident memory and process maximum RSS. Cancellation is measured from
+the cancellation request to the process runner's return. The 25 ms delay that
+starts the cancellation is excluded. Terminal timing and terminal RSS here are
+from macOS. The native Windows CI validates behavior through ConPTY.
