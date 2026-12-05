@@ -12,7 +12,7 @@ features are not new backlog items. Preserve other branches, worktrees and stash
   cleanup boundary; retain files/index/refs or a complete discoverable backup.
   Include real filesystem permission/write failures where supported, separately
   label injected failures and platform limits. Do not claim global filesystem atomicity.
-- [ ] G-03: deterministic fixed-diff and large-render probes, fresh-process first
+- [x] G-03: deterministic fixed-diff and large-render probes, fresh-process first
   terminal frame, input latency and cancel-to-exit; record environment, samples,
   memory and comparable current/base runs. Explicitly describe cache conditions.
 - [x] G-04: maintain this prioritized register of agreed gaps and research directions,
@@ -70,6 +70,9 @@ real Git index-lock failure and Unix unlink permission failure. Physical ENOSPC
 on an isolated macOS ExFAT image is recorded in `disk-full-2026-12-05.json`;
 other filesystems and actual power loss are not qualified. A crash can retain
 private index scratch files; original data or a stored stash remains recoverable.
-G-05/G-06: repository and Unix terminal checks passed; native Windows workflows
-are included and must pass the three-OS CI before merge.
-G-07: DELETE returned HTTP 403. The repository remains empty and present.
+G-05/G-06: real Git and Unix terminal checks passed. Native Windows ConPTY
+checks passed in the [three-OS acceptance run](https://github.com/themoretheless/git-wirdo/actions/runs/47452234476).
+G-03: the paired release results and platform limits are in
+`performance-2026-12-05.json` and the improvement register.
+G-07: DELETE returned HTTP 403. The current credential lacks `delete_repo`.
+The repository remains empty and present.
