@@ -1,16 +1,16 @@
 {
-  "platform": "macOS-27.3-arm64-arm-64bit-Mach-O",
+  "platform": "macOS-27.3-arm64-arm-64bit",
   "filesystem": "ExFAT",
   "image_size": "64M",
   "fault": "real ENOSPC before tracked restore after stash store",
   "result": "passed",
-  "test_binary_sha256": "bd6de23a6850b04e1f2d8f8b669853264aafce28bc4668a3b3c4239197c6c465",
+  "test_binary_sha256": "131ada5dcf53530bf726a4f875471e885634ca7417ab9b7e2d0daa1031effadc",
   "fault_source_sha256": "95d2805d224400399d8d6ae6f518eb7d8d38898721e6594a789bec1e25c9c5bd",
-  "git_implementation_sha256": "54a5e80b111875857f172a8c8e354edf5f8c9d98482c4e1e03e2cf3c71cd9482",
+  "git_implementation_sha256": "707d1930b70208a190691c51a7fde6fd6186c6ecc0ea2f86f0524a3dd0f2b426",
   "assertions": [
     "HEAD unchanged",
     "unselected index/working data unchanged",
     "selected index/working/untracked versions readable from recovery stash"
   ],
-  "child_output": "\nrunning 1 test\nFAULT_POINT_REACHED: before-restore\nENOSPC_PROVEN\nEXPECTED_FAILURE: Stash saved, but restoring selected tracked files failed: Git failed (exit status: 128): error: unable to write file selected.txt\nfatal: sha1 file '<fixture>/.git/index.lock' write error. Out of diskspace\ntest fault_child ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 11.69s\n\n"
+  "child_output": "\nrunning 1 test\nFAULT_POINT_REACHED: before-restore\nENOSPC_PROVEN\nEXPECTED_FAILURE: Stash saved, but restoring selected tracked files failed: Git failed (exit status: 128): error: unable to write file selected.txt\nfatal: sha1 file '<fixture>/.git/index.lock' write error. Out of diskspace\ntest fault_child ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 13.42s\n\n"
 }

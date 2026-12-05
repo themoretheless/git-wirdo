@@ -125,9 +125,20 @@ impl Repository {
             .flat_map(FileEntry::paths)
             .collect();
         self.private_index(&index, &["read-tree", head], None)?;
+        let mut indexed = std::collections::HashSet::new();
         if !tracked.is_empty() {
             self.private_index_paths(&index, &["update-index", "--force-remove"], &tracked)?;
             let entries = self.run_paths(&["ls-files", "--stage", "-z"], &tracked)?;
+            for record in entries
+                .split(|byte| *byte == 0)
+                .filter(|record| !record.is_empty())
+            {
+                let tab = record
+                    .iter()
+                    .position(|byte| *byte == b'\t')
+                    .context("Malformed selected index entry")?;
+                indexed.insert(path_from_bytes(&record[tab + 1..])?);
+            }
             self.private_index(
                 &index,
                 &["update-index", "-z", "--index-info"],
@@ -140,8 +151,22 @@ impl Repository {
         // Start from the selected index, not HEAD: filemode=false and emulated
         // symlinks take their logical mode from the index during Git's add.
         self.private_index(&index, &["read-tree", &index_tree], None)?;
-        if !tracked.is_empty() {
-            self.private_index_paths(&index, &["add", "--all", "--force"], &tracked)?;
+        // A staged deletion (including a rename source) may already be absent
+        // from both the selected index and disk. Git add rejects that pathspec.
+        let mut working_paths = Vec::new();
+        for &path in &tracked {
+            if indexed.contains(path) {
+                working_paths.push(path);
+            } else {
+                match fs::symlink_metadata(self.root.join(path)) {
+                    Ok(_) => working_paths.push(path),
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                    Err(error) => return Err(error.into()),
+                }
+            }
+        }
+        if !working_paths.is_empty() {
+            self.private_index_paths(&index, &["add", "--all", "--force"], &working_paths)?;
         }
         let work_tree = self.private_index_text(&index, &["write-tree"])?;
         let mut parents = vec![head.as_str(), index_commit.as_str()];
