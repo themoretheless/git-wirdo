@@ -235,6 +235,8 @@ impl TerminalFixture {
         panic!("View {wanted} is unreachable: {}", self.screen());
     }
     pub fn resize(&mut self, rows: u16, cols: u16) {
+        self.drain();
+        self.minimum_frame = self.frame_count + 1;
         let mut size = libc::winsize {
             ws_row: rows,
             ws_col: cols,

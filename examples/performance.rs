@@ -81,8 +81,8 @@ fn terminal_probes(root: &Path, binary: &Path) {
         }
         let before = visible(&terminal.screen());
         let t = Instant::now();
-        terminal.key(b"\x1b[6~", "View: Files");
-        terminal.wait(|screen| visible(screen) != before);
+        terminal.send(b"\x1b[6~");
+        terminal.wait(|screen| !visible(screen).is_empty() && visible(screen) != before);
         ms(t)
     }
     samples("large_diff_scroll_key_to_frame", || scroll(&mut terminal));
@@ -101,7 +101,6 @@ fn terminal_probes(root: &Path, binary: &Path) {
         serde_json::json!({"probe":"tui_large_diff_resident_memory","rss_kib":rss,"terminal_size":[32,200],"frame_poll_ms":10})
     );
     terminal.resize(24, 70);
-    terminal.key(b"\x1b[5~", "View: Files");
     terminal.wait(|screen| screen.contains("base line") || screen.contains("pending line"));
     samples("narrow_large_diff_scroll_key_to_frame", || {
         scroll(&mut terminal)
